@@ -11,9 +11,10 @@ trap 'rm -rf "$WORK"' EXIT
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-# 1. compile
+# 1. compile every source folder (App, Core, Services, ViewModel, Views)
+SOURCES=(App/*.swift Core/*.swift Services/*.swift ViewModel/*.swift Views/*.swift)
 swiftc -swift-version 5 -O -parse-as-library -target arm64-apple-macos14 \
-  AccessKeyRotate.swift Streaming.swift -o "$APP/Contents/MacOS/AccessKeyRotate"
+  "${SOURCES[@]}" -o "$APP/Contents/MacOS/AccessKeyRotate"
 # 2. Info.plist and the rotation script with its akr package (the app runs this bundled copy)
 cp Info.plist "$APP/Contents/Info.plist"
 cp "$ROOT/src/rotate_host_key.py" "$APP/Contents/Resources/rotate_host_key.py"
@@ -21,7 +22,7 @@ rsync -a --exclude __pycache__ "$ROOT/src/akr/" "$APP/Contents/Resources/akr/"  
 # official AWS icon (rotation-app 8.7); without the file the app draws a badge
 if [ -f aws-icon.svg ]; then cp aws-icon.svg "$APP/Contents/Resources/aws-icon.svg"; fi
 # 3. icon
-swift make_icon.swift "$WORK/icon.png"
+swift packaging/make_icon.swift "$WORK/icon.png"
 mkdir "$WORK/AppIcon.iconset"
 for s in 16 32 128 256 512; do
   sips -z $s $s "$WORK/icon.png" --out "$WORK/AppIcon.iconset/icon_${s}x${s}.png" >/dev/null

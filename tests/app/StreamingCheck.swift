@@ -1,4 +1,4 @@
-// Check for src/app/Streaming.swift (rotation-app 4.7): every output line arrives before the exit callback,
+// Check for src/app/Services/Streaming.swift (rotation-app 4.7): every output line arrives before the exit callback,
 // Korean text split across reads stays whole, and a last line without "\n" is delivered. Run: tests/app/run.sh
 import Foundation
 
