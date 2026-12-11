@@ -14,9 +14,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # 1. compile
 swiftc -swift-version 5 -O -parse-as-library -target arm64-apple-macos14 \
   AccessKeyRotate.swift Streaming.swift -o "$APP/Contents/MacOS/AccessKeyRotate"
-# 2. Info.plist and the rotation script (the app runs this bundled copy)
+# 2. Info.plist and the rotation script with its akr package (the app runs this bundled copy)
 cp Info.plist "$APP/Contents/Info.plist"
 cp "$ROOT/src/rotate_host_key.py" "$APP/Contents/Resources/rotate_host_key.py"
+rsync -a --exclude __pycache__ "$ROOT/src/akr/" "$APP/Contents/Resources/akr/"   # the package the entry script imports
 # official AWS icon (rotation-app 8.7); without the file the app draws a badge
 if [ -f aws-icon.svg ]; then cp aws-icon.svg "$APP/Contents/Resources/aws-icon.svg"; fi
 # 3. icon
