@@ -89,7 +89,7 @@ enum ProfileForm {
     /// The script's stop line ("... 중단: ...") without the time, or the first part of the output.
     static func failure(_ out: String) -> String {
         if let line = out.split(separator: "\n").last(where: { $0.contains("중단:") || $0.contains("오류:") }) {
-            return Model.stripTime(String(line))
+            return LogParser.stripTime(String(line))
         }
         return String(out.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
     }

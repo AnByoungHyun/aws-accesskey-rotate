@@ -57,7 +57,7 @@ struct KeyCard: View {
 
 /// One row: auto rotation | period | daily check time (rotation-app 3). Two rows when the window is narrow.
 struct SettingsCard: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     var body: some View {
         Card(title: "교체 설정", symbol: "slider.horizontal.3") {

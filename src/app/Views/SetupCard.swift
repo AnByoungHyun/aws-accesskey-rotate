@@ -3,7 +3,7 @@ import SwiftUI
 
 // Shown instead of the detail until this Mac has what the script needs (rotation-app 9).
 struct SetupCard: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let r: Readiness
     var body: some View {
         Card(title: "처음 설정", symbol: "wrench.and.screwdriver") {

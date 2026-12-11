@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Daily check problems, only when there is one (rotation-app 15).
 struct AlertStrip: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     var body: some View {
         if let alert = model.alert {
             HStack(spacing: 10) {
@@ -39,7 +39,7 @@ struct AlertStrip: View {
 }
 
 struct ProblemBanner: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     var body: some View {
         if let problem = p.problem {

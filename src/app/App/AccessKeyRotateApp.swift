@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 /// Menu bar "프로파일" (rotation-app 14.3).
 struct ProfileCommands: Commands {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     var body: some Commands {
         CommandGroup(replacing: .newItem) {}
         CommandMenu("프로파일") {
@@ -56,7 +56,7 @@ struct ProfileCommands: Commands {
 @main
 struct AccessKeyRotateApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    @StateObject private var model = Model()
+    @StateObject private var model = AppModel()
     var body: some Scene {
         Window("AWS 액세스 키 교체", id: "main") { ContentView(model: model) }
             .windowResizability(.contentMinSize)

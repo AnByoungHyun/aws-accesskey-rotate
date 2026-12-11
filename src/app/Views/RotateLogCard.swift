@@ -3,10 +3,10 @@ import SwiftUI
 
 /// "지금 교체" and "최근 기록" as two tabs of one card (rotation-app 5, 7).
 struct RotateLogCard: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     var lines: [String] {
-        Array(model.logLines.filter { $0.dropFirst(20).hasPrefix("[\(p.profile)] ") }.suffix(60))
+        Array(LogParser.lines(of: p.profile, in: model.logLines).suffix(60))
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -51,7 +51,7 @@ struct RotateLogCard: View {
 }
 
 struct RotatePane: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     var mine: Bool { model.stepsProfile == p.profile }
     var steps: [RotationStep] { mine && !model.steps.isEmpty ? model.steps : RotationStep.template }
