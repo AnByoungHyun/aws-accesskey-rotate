@@ -1,29 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- App bundle settings. The rotation script is bundled in Contents/Resources by build.sh. -->
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key>
-  <string>AWS 액세스 키 교체</string>
-  <key>CFBundleDisplayName</key>
-  <string>AWS 액세스 키 교체</string>
-  <key>CFBundleIdentifier</key>
-  <string>io.github.anbyounghyun.accesskey-rotate.app</string>
-  <key>CFBundleExecutable</key>
-  <string>AccessKeyRotate</string>
-  <key>CFBundleIconFile</key>
-  <string>AppIcon</string>
-  <key>CFBundlePackageType</key>
-  <string>APPL</string>
-  <key>CFBundleShortVersionString</key>
-  <string>1.5.3</string>
-  <key>CFBundleVersion</key>
-  <string>10</string>
-  <key>CFBundleDevelopmentRegion</key>
-  <string>ko</string>
-  <key>LSMinimumSystemVersion</key>
-  <string>14.0</string>
-  <key>NSHighResolutionCapable</key>
-  <true/>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>ko</string>
+	<key>CFBundleDisplayName</key>
+	<string>AWS 액세스 키 교체</string>
+	<key>CFBundleExecutable</key>
+	<string>AccessKeyRotate</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.anbyounghyun.accesskey-rotate.app</string>
+	<key>CFBundleName</key>
+	<string>AWS 액세스 키 교체</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.6.0</string>
+	<key>CFBundleVersion</key>
+	<string>11</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
 </dict>
 </plist>
