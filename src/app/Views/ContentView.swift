@@ -44,7 +44,8 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 14) {
                 AlertStrip(model: model)
                 DetailHeader(model: model)
-                if let f = model.fakeList {
+                // AKR_HIDE_PREVIEW_LABEL=1: screenshots for the README without the preview label
+                if let f = model.fakeList, ProcessInfo.processInfo.environment["AKR_HIDE_PREVIEW_LABEL"] != "1" {
                     Label("미리보기: \((f as NSString).lastPathComponent)", systemImage: "eye")
                         .font(.callout.weight(.medium)).foregroundStyle(.purple)
                 }

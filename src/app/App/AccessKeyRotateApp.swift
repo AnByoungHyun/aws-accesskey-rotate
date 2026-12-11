@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let size, size.count == 2 { w.setContentSize(NSSize(width: size[0], height: size[1])) }
                 w.collectionBehavior.insert([.canJoinAllSpaces, .fullScreenAuxiliary])
                 w.orderFrontRegardless()
+                w.makeKey()  // active window: switches and buttons are drawn in their active colors
+                NSApp.activate(ignoringOtherApps: true)
             }
         }
     }
