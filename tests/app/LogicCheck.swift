@@ -100,6 +100,42 @@ struct LogicCheck {
               && parsed.script == "/x/rotate_host_key.py", "parse \(parsed)")
         check(!SchedulerPolicy.parse(printCode: 113, printOutput: "", plist: plist).loaded, "not registered")
 
+        // 16.3: lines that end a piece of work read the list again, lines in the middle of a rotation do not
+        let triggers = [
+            "2026-12-12 03:30:28 [dev] 옛 키 AKIA****0001 비활성화 후 삭제. 교체 완료",
+            "2026-12-11 10:30:08 [dev] 교체하지 않음 (교체 예정 2026-12-17 01:27)",
+            "2026-12-10 10:30:00 [p] 중단: 키가 2개이거나 credentials 파일의 키와 다릅니다(...). 직접 확인하세요.",
+            "2026-12-10 10:31:02 [p] 실패, 옛 키로 되돌림: 새 키의 사용자가 다릅니다",
+            "2026-12-12 03:27:34 [dev] 설정: 자동 교체 켜짐, 주기 1일",
+            "2026-12-12 03:29:52 설정: 확인 시간 03:30",
+            "2026-12-12 03:01:21 [ops] 등록: 계정 111111111111, IAM 사용자 ops, 키 AKIA****0003",
+            "2026-12-12 03:04:10 [ops] 삭제: 이 Mac에서 프로파일을 지웠습니다(키 AKIA****0004, AWS 키 지움).",
+            "2026-12-12 03:05:00 [new] 이름 변경: old → new, source_profile 0곳 함께 바꿈.",
+            "2026-12-12 03:06:00 [new] 리전: 기본 → ap-northeast-2",
+            "2026-12-12 03:06:00 [new] 출력: json → 기본",
+            "2026-12-12 10:30:00 자동 교체가 켜진 프로파일이 없습니다",
+        ]
+        for l in triggers { check(LogParser.isRefreshTrigger(l), "trigger: \(l)") }
+        for (_, l) in ok.dropLast() { check(!LogParser.isRefreshTrigger(l), "not a trigger: \(l)") }
+        check(!LogParser.isRefreshTrigger("2026-12-12 03:04:10 [ops] IAM 키 AKIA****0004 삭제, 태그 지움"), "IAM delete line")
+
+        // 16.3-16.5, 16.7: when the list is read by itself
+        typealias P = AutoRefreshPolicy
+        let idle = P.State(preview: false, loaded: true, ready: true, working: false)
+        check(P.onFinishingLine(idle) == .now, "idle reads now")
+        var w = idle; w.working = true
+        check(P.onFinishingLine(w) == .later, "working reads later")
+        var pv = idle; pv.preview = true
+        check(P.onFinishingLine(pv) == .never, "preview never")
+        var nr = idle; nr.ready = false
+        check(P.onFinishingLine(nr) == .never, "setup not finished")
+        var nl = idle; nl.loaded = false
+        check(P.onFinishingLine(nl) == .never, "before the first read")
+        check(P.onActivate(idle, lastRead: at(0), now: at(59)) == .never, "front within 60 s")
+        check(P.onActivate(idle, lastRead: at(0), now: at(60)) == .now, "front after 60 s")
+        check(P.onActivate(w, lastRead: at(0), now: at(300)) == .later, "front while working")
+        check(P.onActivate(idle, lastRead: nil, now: at(300)) == .never, "front before the first read")
+
         if failures > 0 { print("\(failures) failed"); exit(1) }
         print("ok: logic checks")
     }

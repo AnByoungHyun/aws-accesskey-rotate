@@ -7,6 +7,17 @@ enum LogParser {
         line.contains("실패") || line.contains("중단") || line.contains("오류")
     }
 
+    /// Words of a line that ends a piece of work (rotation-app 16.3). Lines in the middle of a rotation
+    /// ("현재 키", "만듦", "새 키로 접속 확인", "태그 붙임") are not among them, so the list is never read half-way.
+    static let refreshWords = ["교체 완료", "교체하지 않음", "중단:", "실패", "오류:", "설정:", "등록:", "삭제:",
+                               "이름 변경:", "리전:", "출력:", "자동 교체가 켜진 프로파일이 없습니다"]
+
+    /// Whether a log line written outside the app means the list should be read again.
+    static func isRefreshTrigger(_ line: String) -> Bool {
+        let text = stripTime(line)
+        return refreshWords.contains { text.contains($0) }
+    }
+
     /// The line without "YYYY-MM-DD HH:MM:SS ".
     static func stripTime(_ line: String) -> String {
         line.count > 20 ? String(line.dropFirst(20)) : line

@@ -37,6 +37,84 @@ final class AppModel: ObservableObject {
         self.fakeList = fakeList
         self.script = script ?? ScriptClient(listFile: fakeList)
         self.scheduler = scheduler
+        startWatching()
+    }
+
+    // MARK: changes made outside the app (rotation-app 16)
+
+    private var watcher: LogWatcher?
+    private var ownOperations = 0        // actions of the app running now; their lines are shown by the action itself
+    private var lastRead: Date?          // the last time the list was read
+    private var pendingRead: Task<Void, Never>?  // waits quietSeconds after a finishing line
+    private var readWhenIdle = false     // a finishing line came while the app was busy (16.5)
+
+    private var policyState: AutoRefreshPolicy.State {
+        .init(preview: preview, loaded: loaded, ready: ready, working: loading || busy || ownOperations > 0)
+    }
+
+    private func startWatching() {
+        if preview { return }  // 16.7
+        let w = LogWatcher(path: Config.logPath) { [weak self] lines in
+            MainActor.assumeIsolated { self?.linesFromOutside(lines) }
+        }
+        w.start()
+        watcher = w
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appBecameActive() }
+        }
+    }
+
+    /// New lines of the log file (16.2, 16.3).
+    private func linesFromOutside(_ lines: [String]) {
+        if ownOperations > 0 || busy { return }  // the running action shows and reads its own lines
+        logLines.append(contentsOf: lines)
+        if logLines.count > 400 { logLines.removeFirst(logLines.count - 400) }
+        // Any new line restarts the wait; a finishing line starts it.
+        if pendingRead != nil || lines.contains(where: LogParser.isRefreshTrigger) {
+            pendingRead?.cancel()
+            pendingRead = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(AutoRefreshPolicy.quietSeconds * 1_000_000_000))
+                guard !Task.isCancelled, let self else { return }
+                self.pendingRead = nil
+                self.apply(AutoRefreshPolicy.onFinishingLine(self.policyState))
+            }
+        }
+    }
+
+    /// The window came to the front (16.4).
+    private func appBecameActive() {
+        watcher?.check()
+        apply(AutoRefreshPolicy.onActivate(policyState, lastRead: lastRead))
+    }
+
+    private func apply(_ decision: AutoRefreshPolicy.Decision) {
+        switch decision {
+        case .now: Task { await refresh() }
+        case .later: readWhenIdle = true
+        case .never: break
+        }
+    }
+
+    /// Runs an action of the app; the log lines it writes are not taken as changes from outside (16.2).
+    private func own<T>(_ action: () async -> T) async -> T {
+        ownOperations += 1
+        let result = await action()
+        endOwn()
+        return result
+    }
+
+    private func endOwn() {
+        loadLog()  // the action's lines are read here, so the watcher skips them
+        ownOperations -= 1
+        readIfWaiting()
+    }
+
+    /// One read after the work that held back a finishing line ends (16.5).
+    private func readIfWaiting() {
+        guard readWhenIdle, !loading, !busy, ownOperations == 0 else { return }
+        readWhenIdle = false
+        Task { await refresh() }
     }
 
     // MARK: derived state
@@ -80,7 +158,12 @@ final class AppModel: ObservableObject {
 
     func refresh() async {
         loading = true
-        defer { loading = false }
+        readWhenIdle = false  // this read covers the finishing lines seen so far
+        defer {
+            loading = false
+            lastRead = Date()
+            readIfWaiting()
+        }
         if !preview {
             let r = await Readiness.check()
             readiness = r
@@ -120,6 +203,7 @@ final class AppModel: ObservableObject {
         let all = text.split(separator: "\n").map(String.init)
         logLines = Array(all.suffix(400))
         lastRotations = LogParser.lastRotations(all)
+        watcher?.skipToEnd()
     }
 
     // MARK: profiles (rotation-app 11, 12, 13). Each returns an error message, or nil when done.
@@ -127,8 +211,8 @@ final class AppModel: ObservableObject {
     func addProfile(name: String, keyId: String, secret: String, region: String?, output: String?, period: Int,
                     auto: Bool, rotateNow: Bool) async -> String? {
         if preview { return "미리보기에서는 바꾸지 않습니다" }
-        let (code, out) = await script.add(name: name, keyId: keyId, secret: secret, region: region, output: output,
-                                           period: period, auto: auto)
+        let (code, out) = await own { await script.add(name: name, keyId: keyId, secret: secret, region: region,
+                                                       output: output, period: period, auto: auto) }
         guard code == 0, let r = Shell.lastJSON(AddResponse.self, out) else { return ProfileForm.failure(out) }
         selected = r.profile
         await refresh()
@@ -138,7 +222,7 @@ final class AppModel: ObservableObject {
 
     func editProfile(_ profile: String, rename: String?, region: String?, output: String?) async -> String? {
         if preview { return "미리보기에서는 바꾸지 않습니다" }
-        let (code, out) = await script.edit(profile, rename: rename, region: region, output: output)
+        let (code, out) = await own { await script.edit(profile, rename: rename, region: region, output: output) }
         guard code == 0, let r = Shell.lastJSON(EditResponse.self, out) else { return ProfileForm.failure(out) }
         selected = r.profile
         await refresh()
@@ -147,7 +231,7 @@ final class AppModel: ObservableObject {
 
     func deleteProfile(_ profile: String, deleteKey: Bool) async -> String? {
         if preview { return "미리보기에서는 바꾸지 않습니다" }
-        let (code, out) = await script.delete(profile, deleteKey: deleteKey)
+        let (code, out) = await own { await script.delete(profile, deleteKey: deleteKey) }
         guard code == 0, Shell.lastJSON(DeleteResponse.self, out) != nil else { return ProfileForm.failure(out) }
         if stepsProfile == profile { stepsProfile = nil; tracker = RotationTracker() }
         selected = nil  // refresh picks the first profile
@@ -159,7 +243,7 @@ final class AppModel: ObservableObject {
 
     func configure(_ profile: String, auto: Bool? = nil, period: Int? = nil) async {
         if blockedInPreview() { return }
-        let (code, out) = await script.configure(profile, auto: auto, period: period)
+        let (code, out) = await own { await script.configure(profile, auto: auto, period: period) }
         if code == 0, let r = Shell.lastJSON(ConfigureResponse.self, out),
            let i = profiles.firstIndex(where: { $0.profile == r.profile }) {
             profiles[i].auto = r.auto
@@ -174,7 +258,7 @@ final class AppModel: ObservableObject {
 
     func setCheckTime(_ value: String) async {
         if blockedInPreview() { return }
-        let (code, out) = await script.setCheckTime(value)
+        let (code, out) = await own { await script.setCheckTime(value) }
         if code == 0, let r = Shell.lastJSON(CheckTimeResponse.self, out) {
             checkTime = r.check_time
             message = nil
@@ -233,6 +317,7 @@ final class AppModel: ObservableObject {
     }
 
     private func finish(_ code: Int32) {
+        loadLog()  // the rotation's lines are read here, so the watcher skips them (16.2)
         rotatingProfile = nil
         if tracker.finish(code: code), tab != .log { logAlert = true }
         Task { await refresh() }
