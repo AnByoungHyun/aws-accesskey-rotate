@@ -2,7 +2,7 @@ import SwiftUI
 
 // Sidebar: one row per key profile.
 struct ProfileRow: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     @State private var hovering = false
     var body: some View {
@@ -45,7 +45,7 @@ struct ProfileRow: View {
 }
 
 struct Sidebar: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     var body: some View {
         List(selection: $model.selected) {
             Section {

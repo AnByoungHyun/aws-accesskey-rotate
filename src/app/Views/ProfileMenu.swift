@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Items of the profile menu: right click, (⋯) and the menu bar (rotation-app 14).
 struct ProfileMenuItems: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     var shortcuts = false
     var body: some View {
@@ -22,7 +22,7 @@ struct ProfileMenuItems: View {
 
 /// The (⋯) button that opens the same menu.
 struct MoreMenu: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     var body: some View {
         Menu { ProfileMenuItems(model: model, p: p) } label: { Image(systemName: "ellipsis.circle") }

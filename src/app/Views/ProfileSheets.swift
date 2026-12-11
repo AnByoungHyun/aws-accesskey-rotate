@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AddProfileSheet: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var keyId = ""
@@ -78,7 +78,7 @@ struct AddProfileSheet: View {
 }
 
 struct EditProfileSheet: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -150,7 +150,7 @@ struct EditProfileSheet: View {
 }
 
 struct DeleteProfileSheet: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     @Environment(\.dismiss) private var dismiss
     @State private var deleteKey = false

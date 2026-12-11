@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct ProfileDetail: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     let p: ProfileStatus
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -19,7 +19,7 @@ struct ProfileDetail: View {
 }
 
 struct DetailHeader: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     var body: some View {
         HStack(spacing: 12) {
             AwsIcon(size: 44)  // also while loading and on the setup screen (the Dock icon stays the app icon)
@@ -36,7 +36,7 @@ struct DetailHeader: View {
 }
 
 struct ContentView: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model: AppModel
     var body: some View {
         HStack(spacing: 0) {
             Sidebar(model: model)
