@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- AWS access key rotation (AccessKey-Rotate). Runs every day at the check time (default 10:30);
+     the script rotates the key profiles whose auto rotation is on and whose period has passed (settings.json).
+     Normally the app writes this file itself (rotation-app 6). To use it without the app, replace REPO and HOME with
+     absolute paths, copy to ~/Library/LaunchAgents and load with launchctl (see README). -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>io.github.anbyounghyun.accesskey-rotate</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>REPO/src/rotate_host_key.py</string>
+    <string>--auto</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>10</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>HOME/Library/Logs/accesskey-rotate.launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>HOME/Library/Logs/accesskey-rotate.launchd.log</string>
+</dict>
+</plist>

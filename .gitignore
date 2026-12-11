@@ -1,0 +1,13 @@
+# 저장소에는 빌드에 필요한 소스(src/), 시험(tests/), README만 둔다. 그 밖의 파일은 올리지 않는다.
+/*
+!/.gitignore
+!/README.md
+!/src/
+!/tests/
+
+# 빌드 결과물은 GitHub Release에 올린다
+*.app/
+*.dmg
+__pycache__/
+.pytest_cache/
+.DS_Store
