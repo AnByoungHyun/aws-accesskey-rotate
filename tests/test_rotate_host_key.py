@@ -1,14 +1,34 @@
-"""Key rotation script: files, guards, settings, rotation and auto mode, without calling AWS."""
-import importlib.util
+"""Key rotation (src/akr): files, guards, settings, rotation and auto mode, without calling AWS."""
 import io
 import json
 import os
 import re
 from datetime import datetime, timedelta, timezone
 
+import sys
+
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+from akr import awscli, awsconfig, cli, credentials, paths, report, status  # noqa: E402
+
+
+class Tool:
+    """The akr package seen as one module for the tests: reading or patching a name goes to the module that owns it,
+    so ``monkeypatch.setattr(m, "aws", fake)`` replaces the AWS CLI for every module."""
+    OWNERS = {
+        **{name: paths for name in ("CREDENTIALS", "CONFIG", "LOG", "APP_DIR", "SETTINGS", "LOCK")},
+        "aws": awscli, "time": awscli, "notify": report,
+        "read_section": credentials, "read_sections": credentials, "key_profiles": credentials,
+        "write_section": credentials, "read_config": awsconfig, "status": status, "main": cli,
+    }
+
+    def __getattr__(self, name):
+        return getattr(self.OWNERS[name], name)
+
+    def __setattr__(self, name, value):
+        setattr(self.OWNERS[name], name, value)
 OLD, NEW, OTHER = "AKIAOLD000000001", "AKIANEW000000002", "AKIAOTH000000003"
 ARN = "arn:aws:iam::111111111111:user/ops/admin"
 ARN2 = "arn:aws:iam::222222222222:user/trainer"
@@ -20,9 +40,7 @@ NEWU_SECRET = "s" * 40
 
 @pytest.fixture
 def tool(tmp_path, monkeypatch):
-    spec = importlib.util.spec_from_file_location("rotate_host_key", os.path.join(ROOT, "src/rotate_host_key.py"))
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    m = Tool()
     p = tmp_path / "credentials"
     p.write_text("# keep me\n[default]\naws_access_key_id = AKIAOTH000000003\naws_secret_access_key = d\n\n"
                  "[ops-admin]\naws_access_key_id = AKIAOLD000000001\naws_secret_access_key = old\nregion = x\n\n"
@@ -198,7 +216,7 @@ def test_due_uses_one_hour_margin(tool):
     for minutes_before, due in ((30, True), (120, False)):  # created (1 day - x) before now
         created = (now - timedelta(days=1) + timedelta(minutes=minutes_before)).isoformat()
         m.aws = FakeAws(m, created=created)
-        info, _ = m.status("ops-admin", settings=settings, now=now)
+        info, _ = m.status("ops-admin", conf=settings, now=now)
         assert info["due"] is due, minutes_before
 
 
